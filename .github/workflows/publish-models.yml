@@ -1,0 +1,26 @@
+name: Publish voice models
+on:
+  push:
+    paths: ['.github/workflows/publish-models.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Whisper ONNX files (MIT)
+        run: |
+          set -e
+          base=https://github.com/niedev/RTranslator/releases/download/2.0.0
+          for f in Whisper_cache_initializer.onnx Whisper_cache_initializer_batch.onnx Whisper_decoder.onnx Whisper_detokenizer.onnx Whisper_encoder.onnx Whisper_initializer.onnx; do
+            curl -fL --retry 3 -o "$f" "$base/$f"
+          done
+          ls -la
+      - name: Create release models-v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view models-v1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release delete models-v1 -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create models-v1 -R "$GITHUB_REPOSITORY" --title "Voice models v1" \
+            --notes "OpenAI Whisper ONNX files (MIT License) for NUNAS Vietnam." *.onnx
